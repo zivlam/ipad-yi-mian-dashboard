@@ -1,0 +1,858 @@
+<!doctype html>
+<html lang="zh-Hant-HK">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <script id="hatch-space-target">
+    /* ES5 on purpose: this page also runs on iPad Air 2 / iPadOS 15 Safari
+       and as an exported local HTML file. Keep all scripts ES5. */
+    (function () {
+      try {
+        var hash = location.hash ? location.hash.slice(1) : '';
+        var params = {};
+        var pairs = hash.split('&');
+        for (var i = 0; i < pairs.length; i++) {
+          if (!pairs[i]) continue;
+          var eq = pairs[i].indexOf('=');
+          if (eq === -1) { params[pairs[i]] = ''; }
+          else {
+            params[pairs[i].slice(0, eq)] =
+              decodeURIComponent(pairs[i].slice(eq + 1).replace(/\+/g, ' '));
+          }
+        }
+        var root = document.documentElement;
+        var target = params.hatch_target;
+        if (target === 'tv' || target === 'charm' || target === 'display_glasses') {
+          root.setAttribute('data-hatch-target', target);
+        }
+        var widget = params.hatch_view === 'widget';
+        root.setAttribute('data-hatch-view', widget ? 'widget' : 'app');
+        if (widget) {
+          root.setAttribute('data-hatch-widget', params.hatch_widget || 'default');
+          root.setAttribute('data-hatch-instance', params.hatch_instance || '');
+          var sizes = ['small', 'medium', 'large', 'watch', 'watch_round'];
+          var size = params.hatch_size;
+          root.setAttribute('data-hatch-size',
+            sizes.indexOf(size) !== -1 ? size : 'small');
+          var style = document.createElement('style');
+          style.type = 'text/css';
+          style.appendChild(document.createTextNode(
+            'html[data-hatch-view="widget"], html[data-hatch-view="widget"] body { background: transparent; }'));
+          var head = document.getElementsByTagName('head')[0];
+          head.insertBefore(style, head.firstChild);
+        }
+      } catch (e) { /* device-target wiring must never block the page */ }
+    })();
+    </script>
+    <meta name="color-scheme" content="dark" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <link rel="icon" href="data:," />
+    <title>iPad 枱面 Dashboard</title>
+    <style>
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+      html, body { height: 100%; }
+      body {
+        background: #0a0e13;
+        color: #eef2f6;
+        font-family: -apple-system, "Helvetica Neue", "PingFang HK", "PingFang TC", sans-serif;
+        -webkit-text-size-adjust: 100%;
+        padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+      }
+      .app {
+        min-height: 100%;
+        display: -webkit-flex; display: flex;
+        -webkit-flex-direction: column; flex-direction: column;
+        -webkit-justify-content: space-between; justify-content: space-between;
+        padding: 22px 36px 14px;
+        max-width: 1280px;
+        margin: 0 auto;
+      }
+      /* ---- clock ---- */
+      .head-row {
+        display: -webkit-flex; display: flex;
+        -webkit-align-items: baseline; align-items: baseline;
+        -webkit-justify-content: space-between; justify-content: space-between;
+      }
+      .date-line {
+        font-size: 30px; font-weight: 300; letter-spacing: 2px;
+        color: #9fb3c8;
+      }
+      .date-line .weekday { color: #ffd479; font-weight: 500; }
+      .clock {
+        text-align: center; line-height: 1.02;
+        font-weight: 200; letter-spacing: 2px;
+        font-size: 17vw;
+        font-variant-numeric: tabular-nums;
+      }
+      .clock .ampm {
+        font-size: 0.24em; font-weight: 400; color: #ffd479;
+        letter-spacing: 2px; margin-right: 0.18em;
+      }
+      .clock .sec {
+        font-size: 0.26em; font-weight: 300; color: #7e93a9;
+        letter-spacing: 1px; margin-left: 0.12em;
+      }
+      .place {
+        font-size: 19px; color: #7e93a9; letter-spacing: 4px; white-space: nowrap;
+      }
+      /* ---- weather ---- */
+      .weather {
+        border-top: 1px solid #22303f;
+        padding-top: 16px; margin-top: 10px;
+      }
+      .now {
+        display: -webkit-flex; display: flex;
+        -webkit-align-items: center; align-items: center;
+        -webkit-justify-content: center; justify-content: center;
+        -webkit-flex-wrap: wrap; flex-wrap: wrap;
+        text-align: center;
+      }
+      .now-icon { font-size: 60px; line-height: 1; margin-right: 22px; color: #ffd479; }
+      .now-temp { font-size: 76px; font-weight: 200; line-height: 1; }
+      .now-temp .deg { font-size: 0.45em; color: #9fb3c8; }
+      .now-detail { margin-left: 26px; text-align: left; font-size: 22px; line-height: 1.55; color: #c6d4e2; }
+      .now-detail .cond { font-size: 30px; font-weight: 500; color: #eef2f6; }
+      .now-detail b { color: #ffd479; font-weight: 500; }
+      .forecast {
+        display: -webkit-flex; display: flex;
+        margin-top: 14px;
+      }
+      .day {
+        -webkit-flex: 1; flex: 1;
+        background: #121a23; border: 1px solid #22303f; border-radius: 14px;
+        padding: 10px 6px 9px; text-align: center; margin: 0 6px;
+      }
+      .day:first-child { margin-left: 0; }
+      .day:last-child { margin-right: 0; }
+      .day .d-name { font-size: 20px; color: #9fb3c8; letter-spacing: 2px; }
+      .day .d-icon { font-size: 40px; line-height: 1.3; color: #ffd479; }
+      .day .d-temp { font-size: 26px; font-weight: 400; }
+      .day .d-temp .lo { color: #7e93a9; }
+      .day .d-rain { font-size: 17px; color: #6db3e8; margin-top: 3px; }
+      .status {
+        text-align: center; font-size: 23px; line-height: 1.6; color: #c6d4e2;
+        padding: 26px 10px 8px;
+      }
+      .status .hint { font-size: 18px; color: #7e93a9; }
+      .meta {
+        display: -webkit-flex; display: flex;
+        -webkit-align-items: center; align-items: center;
+        -webkit-justify-content: space-between; justify-content: space-between;
+        margin-top: 10px;
+      }
+      .updated { font-size: 15px; color: #5f7488; }
+      .refresh {
+        background: #16222e; color: #c6d4e2; border: 1px solid #2b3d4f;
+        border-radius: 20px; font-size: 16px; padding: 8px 20px;
+        min-height: 40px; min-width: 44px; cursor: pointer;
+        font-family: inherit;
+      }
+      .refresh:active { background: #1f3040; }
+      /* ---- bus ---- */
+      .bus {
+        border-top: 1px solid #22303f;
+        padding-top: 14px; margin-top: 12px;
+      }
+      .bus-head {
+        font-size: 21px; font-weight: 500; letter-spacing: 3px;
+        color: #eef2f6; margin-bottom: 6px;
+      }
+      .bus-head .sub {
+        font-size: 15px; font-weight: 300; color: #7e93a9; letter-spacing: 2px;
+        margin-left: 10px;
+      }
+      .bus-row + .bus-row {
+        border-top: 1px solid #1a2632;
+        margin-top: 12px; padding-top: 12px;
+      }
+      .bus-main {
+        display: -webkit-flex; display: flex;
+        -webkit-align-items: center; align-items: center;
+        -webkit-flex-wrap: wrap; flex-wrap: wrap;
+      }
+      .bus-route {
+        display: -webkit-flex; display: flex;
+        -webkit-align-items: center; align-items: center;
+        margin-right: 28px;
+      }
+      .bus-badge {
+        background: #d9232e; color: #fff;
+        font-size: 27px; font-weight: 700; letter-spacing: 1px;
+        border-radius: 10px; padding: 4px 10px; line-height: 1.25;
+        min-width: 86px; text-align: center;
+      }
+      /* Long Win airport routes use a dark blue plate with yellow text */
+      .bus-badge.airport { background: #1e2c66; color: #ffd479; }
+      .bus-dest { margin-left: 14px; font-size: 21px; line-height: 1.35; }
+      .bus-dest .stop { color: #9fb3c8; font-size: 15px; white-space: nowrap; }
+      .bus-etas {
+        display: -webkit-flex; display: flex;
+        -webkit-flex: 1; flex: 1;
+        -webkit-justify-content: flex-end; justify-content: flex-end;
+      }
+      .eta {
+        text-align: center; min-width: 118px; padding: 0 10px;
+        border-left: 1px solid #22303f;
+      }
+      .eta .mins {
+        font-size: 42px; font-weight: 300; line-height: 1.05;
+        font-variant-numeric: tabular-nums;
+      }
+      .eta .mins small { font-size: 18px; color: #9fb3c8; margin-left: 3px; }
+      .eta.soon .mins { color: #ffd479; font-weight: 500; }
+      .eta.arriving .mins { color: #ff7a6b; font-weight: 500; font-size: 32px; line-height: 1.5; }
+      .eta .at { font-size: 17px; color: #9fb3c8; margin-top: 2px; font-variant-numeric: tabular-nums; }
+      .bus-msg {
+        -webkit-flex: 1; flex: 1;
+        text-align: center; font-size: 22px; color: #c6d4e2; padding: 10px 0;
+      }
+      .bus-msg .hint { font-size: 16px; color: #7e93a9; margin-top: 4px; }
+      .foot {
+        display: -webkit-flex; display: flex;
+        -webkit-align-items: center; align-items: center;
+        -webkit-justify-content: space-between; justify-content: space-between;
+        -webkit-flex-wrap: wrap; flex-wrap: wrap;
+        font-size: 15px; line-height: 1.6; color: #5f7488;
+        border-top: 1px solid #1a2632; padding-top: 9px; margin-top: 10px;
+      }
+      .foot .foot-mid { text-align: center; margin: 0 14px; }
+      .foot .foot-btns { white-space: nowrap; }
+      .foot .refresh { margin-left: 8px; }
+      .hidden { display: none; }
+      .noscript {
+        background: #3a2a12; color: #ffd479; border: 1px solid #6b4d1c;
+        border-radius: 12px; padding: 14px 18px; margin-bottom: 14px;
+        font-size: 19px; line-height: 1.6; text-align: center;
+      }
+
+      /* iPad landscape: weather as one strip, the two bus sections side by
+         side, all thirteen routes on one screen. Each route is a single
+         compact row: badge, destination, three ETAs. */
+      @media (min-width: 900px) and (orientation: landscape) {
+        .app { padding: 12px 28px 8px; }
+        .date-line { font-size: 25px; }
+        .clock { font-size: 84px; }
+        .place { font-size: 16px; }
+        .lower .weather { padding-top: 10px; margin-top: 6px; }
+        .lower #weatherOk {
+          display: -webkit-flex; display: flex;
+          -webkit-align-items: center; align-items: center;
+          -webkit-justify-content: space-between; justify-content: space-between;
+        }
+        .lower #weatherOk.hidden { display: none; }
+        .lower .now { -webkit-flex-wrap: nowrap; flex-wrap: nowrap; }
+        .lower .now-icon { font-size: 44px; margin-right: 12px; }
+        .lower .now-temp { font-size: 50px; }
+        .lower .now-detail { margin-left: 14px; font-size: 17px; line-height: 1.45; }
+        .lower .now-detail .cond { font-size: 23px; }
+        .lower .forecast { margin-top: 0; margin-left: 24px; }
+        .lower .day { padding: 6px 12px; margin: 0 4px; }
+        .lower .day .d-name { font-size: 15px; letter-spacing: 1px; }
+        .lower .day .d-icon { font-size: 26px; line-height: 1.15; }
+        .lower .day .d-temp { font-size: 19px; }
+        .lower .day .d-rain { font-size: 14px; margin-top: 1px; }
+        .lower .status { padding: 10px; font-size: 20px; }
+        .bus-wrap {
+          display: -webkit-flex; display: flex;
+          -webkit-align-items: flex-start; align-items: flex-start;
+        }
+        .bus-wrap .bus { -webkit-flex: 1; flex: 1; min-width: 0; padding-top: 10px; margin-top: 10px; }
+        .bus-wrap .bus + .bus { margin-left: 30px; }
+        .bus-head { font-size: 19px; margin-bottom: 2px; }
+        .lower .bus-row + .bus-row { margin-top: 5px; padding-top: 5px; }
+        .lower .bus-main { -webkit-flex-wrap: nowrap; flex-wrap: nowrap; }
+        .lower .bus-route { margin-right: 8px; -webkit-flex: none; flex: none; }
+        .lower .bus-badge { font-size: 22px; min-width: 70px; padding: 3px 8px; }
+        .lower .bus-dest { margin-left: 10px; width: 104px; font-size: 18px; }
+        .lower .bus-dest .stop { font-size: 13px; }
+        .lower .bus-etas { min-width: 0; }
+        .lower .eta {
+          -webkit-flex: 1; flex: 1; min-width: 0; max-width: 130px; padding: 0 5px;
+        }
+        .lower .eta .mins { font-size: 27px; }
+        .lower .eta .mins small { font-size: 14px; }
+        .lower .eta.arriving .mins { font-size: 20px; line-height: 1.6; }
+        .lower .eta .at { font-size: 12px; }
+        .lower .bus-msg { text-align: left; font-size: 18px; padding: 6px 0; }
+        .lower .bus-msg .hint { font-size: 14px; }
+        .foot { margin-top: 8px; padding-top: 7px; font-size: 14px; }
+        .foot .refresh { min-height: 34px; padding: 5px 16px; font-size: 15px; }
+      }
+
+      /* portrait phones / iPad portrait: stack, clock a bit smaller relative */
+      @media (orientation: portrait) {
+        .app { padding: 24px 20px 16px; }
+        .clock { font-size: 23vw; }
+        .date-line { font-size: 24px; }
+        .now-temp { font-size: 64px; }
+        .eta { min-width: 104px; }
+        .eta .mins { font-size: 38px; }
+        .now-icon { font-size: 58px; margin-right: 14px; }
+        .now-detail { font-size: 19px; margin-left: 16px; }
+        .now-detail .cond { font-size: 25px; }
+        .day .d-temp { font-size: 22px; }
+      }
+      @media (min-width: 1000px) and (orientation: portrait) {
+        .clock { font-size: 175px; }
+      }
+      @media (max-width: 560px) {
+        .now-detail { margin-left: 0; width: 100%; text-align: center; margin-top: 8px; }
+        .day .d-name { font-size: 16px; }
+        .day .d-icon { font-size: 32px; }
+        .day .d-rain { font-size: 14px; }
+        .place { font-size: 15px; }
+        /* keep each route on one row so all five stay glanceable */
+        .bus-row + .bus-row { margin-top: 9px; padding-top: 9px; }
+        .bus-main { -webkit-flex-wrap: nowrap; flex-wrap: nowrap; }
+        .bus-route { margin-right: 8px; -webkit-flex: none; flex: none; }
+        .bus-badge { font-size: 21px; min-width: 64px; padding: 3px 8px; }
+        .bus-dest { margin-left: 9px; width: 92px; font-size: 17px; }
+        .bus-dest .stop { font-size: 12px; }
+        .bus-etas { min-width: 0; }
+        .eta { -webkit-flex: 1; flex: 1; min-width: 0; padding: 0 3px; }
+        .eta .mins { font-size: 26px; }
+        .eta .mins small { font-size: 12px; }
+        .eta.arriving .mins { font-size: 15px; line-height: 1.9; }
+        .eta .at { font-size: 11px; line-height: 1.35; }
+        .bus-msg { font-size: 17px; }
+        .bus-msg .hint { font-size: 13px; }
+        .bus-head { font-size: 18px; letter-spacing: 2px; }
+        .date-line { font-size: 20px; letter-spacing: 1px; }
+        .place { font-size: 13px; letter-spacing: 2px; }
+        .foot .foot-mid { margin: 4px 0; width: 100%; order: 3; }
+      }
+
+      /* ---- widget ---- */
+      .widget { display: none; }
+      html[data-hatch-view="widget"] .app { display: none; }
+      html[data-hatch-view="widget"] body { padding-bottom: 0; }
+      html[data-hatch-view="widget"] .widget {
+        display: -webkit-flex; display: flex;
+        -webkit-flex-direction: column; flex-direction: column;
+        -webkit-justify-content: center; justify-content: center;
+        height: 100%; width: 100%;
+        background: #0a0e13; color: #eef2f6;
+        padding: 16px 24px 12px; text-align: center;
+      }
+      .w-time { font-size: 40px; font-weight: 200; line-height: 1.1; font-variant-numeric: tabular-nums; }
+      .w-ampm { font-size: 0.42em; font-weight: 400; color: #ffd479; letter-spacing: 1px; margin-right: 0.25em; }
+      .w-date { font-size: 14px; color: #9fb3c8; margin-top: 2px; }
+      .w-weather { font-size: 16px; color: #ffd479; margin-top: 8px; }
+      .w-bus { display: none; font-size: 15px; line-height: 1.5; color: #eef2f6; margin-top: 6px; }
+      .w-bus b { color: #ff7a6b; font-weight: 600; }
+      html[data-hatch-size="medium"] .w-time { font-size: 36px; }
+      html[data-hatch-size="medium"] .w-date { font-size: 13px; }
+      html[data-hatch-size="medium"] .w-weather { font-size: 14px; margin-top: 4px; }
+      html[data-hatch-size="medium"] .w-bus { display: block; font-size: 14px; margin-top: 4px; }
+      html[data-hatch-size="large"] .w-time { font-size: 70px; }
+      html[data-hatch-size="large"] .w-date { font-size: 18px; }
+      html[data-hatch-size="large"] .w-weather { font-size: 22px; margin-top: 14px; }
+      html[data-hatch-size="large"] .w-bus { display: block; font-size: 19px; margin-top: 12px; }
+      html[data-hatch-size="watch"] .w-time,
+      html[data-hatch-size="watch_round"] .w-time { font-size: 32px; }
+    </style>
+  </head>
+  <body>
+    <main class="app">
+      <noscript><div class="noscript">此預覽未有執行 JavaScript，所以時鐘、天氣同巴士都唔會更新。請用 Safari 開啟此頁（唔好喺「檔案」預覽入面睇），或者將連結「加入主畫面」再開。</div></noscript>
+      <section>
+        <div class="head-row">
+          <div class="date-line" id="dateLine">—</div>
+          <div class="place">香港 · 馬鞍山</div>
+        </div>
+        <div class="clock"><span class="ampm" id="clockAmPm"></span><span id="clockMain">--:--</span><span class="sec" id="clockSec">--</span></div>
+      </section>
+
+      <div class="lower">
+      <section class="weather">
+        <div id="weatherOk" class="hidden">
+          <div class="now">
+            <div class="now-icon" id="nowIcon">☁</div>
+            <div class="now-temp"><span id="nowTemp">--</span><span class="deg">°C</span></div>
+            <div class="now-detail">
+              <div class="cond" id="nowCond">—</div>
+              <div>體感 <b id="nowFeels">--°</b>　今日 <b id="todayRange">--° / --°</b></div>
+              <div>降雨機會 <b id="todayRain">--%</b></div>
+            </div>
+          </div>
+          <div class="forecast" id="forecast"></div>
+        </div>
+        <div id="weatherMsg" class="status">
+          <div id="weatherMsgMain">正在載入天氣…</div>
+          <div class="hint" id="weatherMsgHint"></div>
+        </div>
+      </section>
+
+      <div class="bus-wrap">
+        <section class="bus" aria-label="新港城站巴士即時到站">
+          <h2 class="bus-head">新港城站<span class="sub">樓下</span></h2>
+          <div id="busSunshine"></div>
+        </section>
+        <section class="bus" aria-label="馬鞍山市中心巴士即時到站">
+          <h2 class="bus-head">馬鞍山市中心</h2>
+          <div id="busTown"></div>
+        </section>
+      </div>
+      </div>
+
+      <footer class="foot">
+        <span class="updated" id="updated"></span>
+        <span class="foot-mid">連接 iPhone 個人熱點上網，再將此頁「加入主畫面」，即可全螢幕顯示。</span>
+        <span class="foot-btns"><span class="updated" id="busUpdated"></span><button type="button" class="refresh" id="refreshBtn">更新天氣</button><button type="button" class="refresh" id="busRefreshBtn">更新巴士</button></span>
+      </footer>
+    </main>
+
+    <section class="widget" aria-label="時鐘">
+      <div class="w-time" id="wTime">--:--</div>
+      <div class="w-date" id="wDate">—</div>
+      <div class="w-weather" id="wWeather"></div>
+      <div class="w-bus" id="wBus"></div>
+    </section>
+
+    <script>
+      (function () {
+        var WEEK = ['日', '一', '二', '三', '四', '五', '六'];
+
+        function hkNow() {
+          var now = new Date();
+          var utc = now.getTime() + now.getTimezoneOffset() * 60000;
+          return new Date(utc + 8 * 3600000);
+        }
+        function pad(n) { return (n < 10 ? '0' : '') + n; }
+
+        function tick() {
+          var d = hkNow();
+          var h24 = d.getHours();
+          var ampm = h24 < 12 ? '上午' : '下午';
+          var h12 = h24 % 12;
+          if (h12 === 0) h12 = 12;
+          var hhmm = h12 + ':' + pad(d.getMinutes());
+          document.getElementById('clockAmPm').innerHTML = ampm;
+          document.getElementById('clockMain').innerHTML = hhmm;
+          document.getElementById('clockSec').innerHTML = pad(d.getSeconds());
+          var dateText = d.getFullYear() + '年' + (d.getMonth() + 1) + '月' + d.getDate() + '日';
+          document.getElementById('dateLine').innerHTML =
+            dateText + '　<span class="weekday">星期' + WEEK[d.getDay()] + '</span>';
+          document.getElementById('wTime').innerHTML =
+            '<span class="w-ampm">' + ampm + '</span>' + hhmm;
+          document.getElementById('wDate').innerHTML = dateText + ' 星期' + WEEK[d.getDay()];
+          /* keep bus countdowns ticking, but never let the bus section
+             break the clock */
+          try {
+            if (typeof window.__dashBusRender === 'function') window.__dashBusRender();
+          } catch (e) {}
+        }
+        tick();
+        setInterval(tick, 1000);
+      })();
+    </script>
+    <script>
+      (function () {
+        try {
+        var WEEK = ['日', '一', '二', '三', '四', '五', '六'];
+        function hkNow() {
+          var now = new Date();
+          var utc = now.getTime() + now.getTimezoneOffset() * 60000;
+          return new Date(utc + 8 * 3600000);
+        }
+        function pad(n) { return (n < 10 ? '0' : '') + n; }
+
+        /* WMO weather codes -> Traditional Chinese + simple glyph */
+        function describe(code) {
+          if (code === 0) return ['晴天', '☀'];
+          if (code === 1) return ['大致晴朗', '☀'];
+          if (code === 2) return ['部分多雲', '⛅'];
+          if (code === 3) return ['多雲', '☁'];
+          if (code === 45 || code === 48) return ['有霧', '☁'];
+          if (code >= 51 && code <= 57) return ['毛毛雨', '☂'];
+          if (code === 61) return ['小雨', '☂'];
+          if (code === 63) return ['中雨', '☂'];
+          if (code === 65) return ['大雨', '☂'];
+          if (code === 66 || code === 67) return ['凍雨', '☂'];
+          if (code >= 71 && code <= 77) return ['落雪', '❄'];
+          if (code === 80) return ['有驟雨', '☂'];
+          if (code === 81) return ['驟雨', '☂'];
+          if (code === 82) return ['大驟雨', '☂'];
+          if (code === 85 || code === 86) return ['雪陣', '❄'];
+          if (code === 95) return ['雷暴', '⚡'];
+          if (code === 96 || code === 99) return ['雷暴夾冰雹', '⚡'];
+          return ['天氣資料', '☁'];
+        }
+
+        var URL = 'https://api.open-meteo.com/v1/forecast?latitude=22.424&longitude=114.231' +
+          '&current=temperature_2m,apparent_temperature,weather_code' +
+          '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max' +
+          '&timezone=Asia%2FHong_Kong&forecast_days=4';
+
+        var retryTimer = null;
+        var loading = false;
+
+        function showError() {
+          document.getElementById('weatherOk').className = 'hidden';
+          var msg = document.getElementById('weatherMsg');
+          msg.className = 'status';
+          document.getElementById('weatherMsgMain').innerHTML = '暫時未能載入天氣';
+          document.getElementById('weatherMsgHint').innerHTML =
+            '請檢查網絡（例如 iPhone 熱點是否已連接），系統會自動再試。';
+          document.getElementById('updated').innerHTML = '';
+          if (retryTimer) clearTimeout(retryTimer);
+          retryTimer = setTimeout(loadWeather, 60000);
+        }
+
+        function render(data) {
+          var cur = data.current, daily = data.daily;
+          if (!cur || !daily || !daily.time || daily.time.length < 4) { showError(); return; }
+          var info = describe(cur.weather_code);
+          document.getElementById('nowIcon').innerHTML = info[1];
+          document.getElementById('nowTemp').innerHTML = Math.round(cur.temperature_2m);
+          document.getElementById('nowCond').innerHTML = info[0];
+          document.getElementById('nowFeels').innerHTML = Math.round(cur.apparent_temperature) + '°';
+          document.getElementById('todayRange').innerHTML =
+            Math.round(daily.temperature_2m_max[0]) + '° / ' + Math.round(daily.temperature_2m_min[0]) + '°';
+          var rain0 = daily.precipitation_probability_max[0];
+          document.getElementById('todayRain').innerHTML =
+            (rain0 === null || rain0 === undefined) ? '—' : Math.round(rain0) + '%';
+          document.getElementById('wWeather').innerHTML =
+            info[1] + ' ' + Math.round(cur.temperature_2m) + '°C ' + info[0];
+
+          var names = ['聽日', '後日', '大後日'];
+          var html = '';
+          for (var i = 1; i <= 3; i++) {
+            var parts = daily.time[i].split('-');
+            var dt = new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10));
+            var di = describe(daily.weather_code[i]);
+            var rain = daily.precipitation_probability_max[i];
+            html += '<div class="day">' +
+              '<div class="d-name">' + names[i - 1] + '（' + WEEK[dt.getDay()] + '）</div>' +
+              '<div class="d-icon">' + di[1] + '</div>' +
+              '<div class="d-temp">' + Math.round(daily.temperature_2m_max[i]) + '° ' +
+              '<span class="lo">' + Math.round(daily.temperature_2m_min[i]) + '°</span></div>' +
+              '<div class="d-rain">☂ ' + ((rain === null || rain === undefined) ? '—' : Math.round(rain) + '%') + '</div>' +
+              '</div>';
+          }
+          document.getElementById('forecast').innerHTML = html;
+          document.getElementById('weatherMsg').className = 'status hidden';
+          document.getElementById('weatherOk').className = '';
+          var d = hkNow();
+          var wh = d.getHours();
+          document.getElementById('updated').innerHTML =
+            '天氣更新於 ' + (wh < 12 ? '上午' : '下午') +
+            (wh % 12 === 0 ? 12 : wh % 12) + ':' + pad(d.getMinutes()) +
+            '（每 30 分鐘自動更新）';
+          if (retryTimer) clearTimeout(retryTimer);
+          retryTimer = setTimeout(loadWeather, 30 * 60 * 1000);
+        }
+
+        function loadWeather() {
+          if (loading) return;
+          loading = true;
+          var xhr = new XMLHttpRequest();
+          xhr.open('GET', URL, true);
+          try { xhr.timeout = 15000; } catch (e) {}
+          var done = false;
+          xhr.onreadystatechange = function () {
+            if (xhr.readyState !== 4 || done) return;
+            done = true;
+            loading = false;
+            if (xhr.status >= 200 && xhr.status < 300) {
+              try { render(JSON.parse(xhr.responseText)); }
+              catch (e) { showError(); }
+            } else {
+              showError();
+            }
+          };
+          xhr.onerror = function () {
+            if (done) return; done = true; loading = false; showError();
+          };
+          xhr.ontimeout = xhr.onerror;
+          try { xhr.send(); } catch (e) { loading = false; showError(); }
+        }
+
+        document.getElementById('refreshBtn').onclick = function () {
+          document.getElementById('weatherMsgMain').innerHTML = '正在載入天氣…';
+          loadWeather();
+        };
+
+        loadWeather();
+        } catch (e) { /* weather must not break the rest */ }
+      })();
+    </script>
+    <script>
+      (function () {
+        try {
+        var WEEK = ['日', '一', '二', '三', '四', '五', '六'];
+        function hkNow() {
+          var now = new Date();
+          var utc = now.getTime() + now.getTimezoneOffset() * 60000;
+          return new Date(utc + 8 * 3600000);
+        }
+        function pad(n) { return (n < 10 ? '0' : '') + n; }
+
+        /* ---- bus: real-time ETA at the two boarding stops ---- */
+        /* Section 1, Sunshine City downstairs: three poles, MA115 (40X),
+           MA113 (89D, 86C, 286C) and MA114 (A41P, Long Win), each with its
+           own KMB stop id. All routes heading away from Ma On Shan. 286C's
+           terminus is Cheung Sha Wan (Hoi Tat Estate); A41P continues past
+           the airport to the HZMB Hong Kong Port. A41P's Sai Sha special
+           departures (service type 3) return the same ETAs under type 1.
+           Section 2, Ma On Shan Town Centre: 87D, 87C and 87K board inside
+           the terminus (MA951), 681 and 680 start there, while 86K, 85M and
+           33R board at the Ma On Shan Town Centre roadside stop. 87K is the
+           circular to University Station via Chung On; 85M runs circular to
+           Wong Tai Sin; 33R only stops here towards Tsuen Wan (Discovery
+           Park) and runs Saturdays, Sundays and public holidays only.
+           680 and 681 are jointly operated with Citybus in time periods:
+           whichever operator is running supplies the ETAs, so both the KMB
+           and Citybus APIs are queried and merged. */
+        var busRoutes = [
+          { route: '40X', dest: '葵涌邨', stop: '新港城站 MA115', section: 'busSunshine',
+            stopId: '8507CD56EB29D1CF' },
+          { route: '89D', dest: '藍田站', stop: '新港城站 MA113', section: 'busSunshine',
+            stopId: '7333653B0F4B71BD' },
+          { route: '86C', dest: '長沙灣', stop: '新港城站 MA113', section: 'busSunshine',
+            stopId: '7333653B0F4B71BD' },
+          { route: '286C', dest: '海達邨', stop: '新港城站 MA113', section: 'busSunshine',
+            stopId: '7333653B0F4B71BD' },
+          { route: 'A41P', dest: '機場', stop: '新港城站 MA114', section: 'busSunshine',
+            stopId: '0AA7219BB2418438', badge: 'airport' },
+          { route: '87D', dest: '紅磡站', stop: '總站 MA951', section: 'busTown',
+            stopId: '41E806B7927291BE' },
+          { route: '87C', dest: '紅磡站', stop: '總站 MA951', section: 'busTown',
+            stopId: '41E806B7927291BE' },
+          { route: '87K', dest: '大學站', stop: '總站 MA951', section: 'busTown',
+            stopId: '41E806B7927291BE' },
+          { route: '86K', dest: '沙田站', stop: '市中心站', section: 'busTown',
+            stopId: '7E2611CD03F9450A' },
+          { route: '681', dest: '中環', stop: '市中心總站', section: 'busTown',
+            stopId: 'BA6D9F93E62B8075', ctbStop: '001950', ctbDir: 'I' },
+          { route: '85M', dest: '黃大仙', stop: '市中心站', section: 'busTown',
+            stopId: 'CA7CE166F4E6677F' },
+          { route: '33R', dest: '荃灣', stop: '市中心站', section: 'busTown',
+            stopId: '2ADCFCFCCDDF2C9B' },
+          { route: '680', dest: '金鐘（東）', stop: '市中心總站', section: 'busTown',
+            stopId: '15FF958BE6921BAA', ctbStop: '001950', ctbDir: 'I' }
+        ];
+        var wBusHtml = '';
+
+        function esc(s) {
+          return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        }
+
+        /* build one row per route into its section */
+        (function buildRows() {
+          var html = { busSunshine: '', busTown: '' };
+          for (var i = 0; i < busRoutes.length; i++) {
+            var r = busRoutes[i];
+            r.etas = null; r.state = 'loading'; r.note = '';
+            r.loading = false; r.timer = null; r.html = '';
+            r.elId = 'busEtas' + r.route;
+            html[r.section] += '<div class="bus-row"><div class="bus-main">' +
+              '<div class="bus-route">' +
+              '<div class="bus-badge' + (r.badge ? ' ' + r.badge : '') + '">' + r.route + '</div>' +
+              '<div class="bus-dest"><div>往 ' + r.dest + '</div>' +
+              '<div class="stop">' + r.stop + '</div></div></div>' +
+              '<div class="bus-etas" id="' + r.elId + '">' +
+              '<div class="bus-msg">正在載入到站時間…</div></div>' +
+              '</div></div>';
+          }
+          document.getElementById('busSunshine').innerHTML = html.busSunshine;
+          document.getElementById('busTown').innerHTML = html.busTown;
+        })();
+
+        /* "2026-12-31T10:18:08+08:00" -> epoch ms, parsed by hand for old Safari */
+        function parseEta(s) {
+          var m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})/.exec(s || '');
+          if (!m) return null;
+          var bh = +m[4];
+          return {
+            time: Date.UTC(+m[1], +m[2] - 1, +m[3], bh - 8, +m[5], +m[6]),
+            hhmm: (bh < 12 ? '上午' : '下午') +
+              (bh % 12 === 0 ? 12 : bh % 12) + ':' + m[5]
+          };
+        }
+
+        function minsText(diffMs) {
+          if (diffMs <= 45000) return '即將到站';
+          return Math.ceil(diffMs / 60000) + ' 分鐘';
+        }
+
+        function renderBus() {
+          var now = new Date().getTime();
+          var wParts = [];
+          for (var i = 0; i < busRoutes.length; i++) {
+            var r = busRoutes[i];
+            var html;
+            var live = [];
+            if (r.etas) {
+              for (var j = 0; j < r.etas.length; j++) {
+                if (r.etas[j].time > now - 45000) live.push(r.etas[j]);
+              }
+            }
+            if (live.length) {
+              html = '';
+              for (var k = 0; k < live.length && k < 3; k++) {
+                var diff = live[k].time - now;
+                var cls = 'eta';
+                var mins;
+                if (diff <= 45000) {
+                  cls += ' arriving';
+                  mins = '即將到站';
+                } else {
+                  var m = Math.ceil(diff / 60000);
+                  if (m <= 5) cls += ' soon';
+                  mins = m + '<small>分鐘</small>';
+                }
+                var rmk = live[k].rmk;
+                if (rmk === '原定班次') rmk = '預定班次';
+                html += '<div class="' + cls + '">' +
+                  '<div class="mins">' + mins + '</div>' +
+                  '<div class="at">' + live[k].hhmm + (rmk ? ' · ' + esc(rmk) : ' · 即時') + '</div>' +
+                  '</div>';
+              }
+              if (r.section === 'busSunshine') {
+                wParts.push('<b>' + r.route + '</b> ' + minsText(live[0].time - now));
+              }
+            } else if (r.state === 'error') {
+              html = '<div class="bus-msg">暫時未能載入到站時間' +
+                '<div class="hint">請檢查網絡，系統會自動再試。</div></div>';
+              if (r.section === 'busSunshine') wParts.push('<b>' + r.route + '</b> —');
+            } else if (r.state === 'empty') {
+              html = '<div class="bus-msg">暫無班次資料' +
+                '<div class="hint">' + esc(r.note || '可能尾班車已過，或尚未開車。') + '</div></div>';
+              if (r.section === 'busSunshine') wParts.push('<b>' + r.route + '</b> 暫無班次');
+            } else {
+              html = '<div class="bus-msg">正在載入到站時間…</div>';
+              if (r.section === 'busSunshine') wParts.push('<b>' + r.route + '</b> …');
+            }
+            if (html !== r.html) {
+              r.html = html;
+              document.getElementById(r.elId).innerHTML = html;
+            }
+          }
+          var wHtml = wParts.join('　');
+          if (wHtml !== wBusHtml) {
+            wBusHtml = wHtml;
+            document.getElementById('wBus').innerHTML = wHtml;
+          }
+        }
+
+        function scheduleBus(r, delay) {
+          if (r.timer) clearTimeout(r.timer);
+          r.timer = setTimeout(function () { loadBus(r); }, delay);
+        }
+
+        /* merge the KMB and (for joint routes) Citybus answers: whichever
+           operator is running supplies the ETAs; dedupe by minute */
+        function combineBus(r) {
+          var all = [];
+          var seen = {};
+          var sources = [r.kmbEtas, r.ctbEtas];
+          for (var i = 0; i < sources.length; i++) {
+            if (!sources[i]) continue;
+            for (var j = 0; j < sources[i].length; j++) {
+              var e = sources[i][j];
+              if (!seen[e.hhmm]) { seen[e.hhmm] = true; all.push(e); }
+            }
+          }
+          all.sort(function (a, b) { return a.time - b.time; });
+          if (all.length) {
+            r.etas = all;
+            r.state = 'ok';
+            var d = hkNow();
+            var buh = d.getHours();
+            document.getElementById('busUpdated').innerHTML =
+              '巴士更新於 ' + (buh < 12 ? '上午' : '下午') +
+              (buh % 12 === 0 ? 12 : buh % 12) + ':' + pad(d.getMinutes()) + ':' +
+              pad(d.getSeconds()) + '（每 30 秒自動更新）';
+          } else if (r.pending === 0) {
+            if (r.gotData) {
+              r.etas = [];
+              r.state = 'empty';
+            } else if (!r.etas || !r.etas.length) {
+              r.state = 'error';
+            }
+            /* on a failed refresh with data already shown, keep showing it */
+          }
+          renderBus();
+        }
+
+        function fetchEtas(r, url, dirFilter, slot) {
+          var xhr = new XMLHttpRequest();
+          xhr.open('GET', url, true);
+          try { xhr.timeout = 10000; } catch (e) {}
+          var done = false;
+          xhr.onreadystatechange = function () {
+            if (xhr.readyState !== 4 || done) return;
+            done = true;
+            r.pending--;
+            if (r.pending === 0) r.loading = false;
+            if (xhr.status >= 200 && xhr.status < 300) {
+              try {
+                var data = JSON.parse(xhr.responseText).data || [];
+                var etas = [];
+                for (var i = 0; i < data.length; i++) {
+                  if (dirFilter && data[i].dir !== dirFilter) continue;
+                  var p = parseEta(data[i].eta);
+                  if (p) {
+                    p.rmk = data[i].rmk_tc || '';
+                    etas.push(p);
+                  } else if (data[i].rmk_tc && !r.note &&
+                      data[i].rmk_tc.indexOf('時段') === -1) {
+                    r.note = data[i].rmk_tc;
+                  }
+                }
+                r[slot] = etas;
+                r.gotData = true;
+              } catch (e) { /* fall through to error handling */ }
+            }
+            combineBus(r);
+          };
+          xhr.onerror = function () {
+            /* some old Safari builds fire only this on network failure */
+            if (done) return;
+            done = true;
+            r.pending--;
+            if (r.pending === 0) r.loading = false;
+            combineBus(r);
+          };
+          xhr.ontimeout = xhr.onerror;
+          try { xhr.send(); } catch (e) {
+            r.pending--;
+            if (r.pending === 0) r.loading = false;
+            combineBus(r);
+          }
+        }
+
+        function loadBus(r) {
+          if (r.loading) return;
+          r.loading = true;
+          r.kmbEtas = null;
+          r.ctbEtas = null;
+          r.note = '';
+          r.gotData = false;
+          r.pending = r.ctbStop ? 2 : 1;
+          /* cache-buster: the API allows 5-minute caching, too stale for ETA */
+          fetchEtas(r, 'https://data.etabus.gov.hk/v1/transport/kmb/eta/' +
+            r.stopId + '/' + r.route + '/1?t=' + new Date().getTime(), null, 'kmbEtas');
+          if (r.ctbStop) {
+            fetchEtas(r, 'https://rt.data.gov.hk/v2/transport/citybus/eta/CTB/' +
+              r.ctbStop + '/' + r.route + '?t=' + new Date().getTime(), r.ctbDir, 'ctbEtas');
+          }
+          scheduleBus(r, 30000);
+        }
+
+        document.getElementById('busRefreshBtn').onclick = function () {
+          for (var i = 0; i < busRoutes.length; i++) loadBus(busRoutes[i]);
+        };
+
+        window.__dashBusRender = renderBus;
+        for (var b = 0; b < busRoutes.length; b++) {
+          try { loadBus(busRoutes[b]); } catch (e) {}
+        }
+        try { renderBus(); } catch (e) {}
+        } catch (e) { /* bus must not break the clock or weather */ }
+      })();
+    </script>
+  </body>
+</html>
