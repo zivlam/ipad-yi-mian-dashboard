@@ -74,7 +74,9 @@
         display: -webkit-flex; display: flex;
         -webkit-flex-direction: column; flex-direction: column;
         -webkit-justify-content: space-between; justify-content: space-between;
-        padding: 22px 36px 14px;
+        /* top padding clears the iPad status bar (time/date), which
+           overlays the page in full-screen / home-screen mode */
+        padding: 36px 36px 14px;
         max-width: 1280px;
         margin: 0 auto;
       }
@@ -337,8 +339,11 @@
          strip, the two bus sections side by side, all thirteen routes
          plus the MTR row and the footer on one screen, no scrolling. */
       @media (min-width: 900px) and (orientation: landscape) {
-        .app { padding: 10px 20px 8px; }
-        .lower .weather { padding: 10px 16px; margin-top: 0; }
+        /* 34px top clears the status bar; the extra height is clawed
+           back below (weather strip, bar chart, row gaps, footer) so
+           everything still fits one screen without cutting the bottom */
+        .app { padding: 34px 20px 6px; }
+        .lower .weather { padding: 8px 16px; margin-top: 0; }
         .lower #weatherOk {
           display: -webkit-flex; display: flex;
           -webkit-align-items: center; align-items: center;
@@ -367,8 +372,8 @@
         .lower .h-ampm { font-size: 9px; height: 11px; }
         .lower .h-time { font-size: 11px; }
         .lower .h-temp { font-size: 14px; }
-        .lower .h-bar-wrap { height: 32px; margin: 1px 0 2px; }
-        .lower .h-bar { width: 10px; }
+        .lower .h-bar-wrap { height: 26px; margin: 1px 0 2px; }
+        .lower .h-bar { width: 10px; max-height: 26px; }
         .lower .h-rain { font-size: 10px; letter-spacing: -0.5px; }
         .lower .h-rain .umb { display: none; }
         .lower .status { padding: 10px; font-size: 20px; }
@@ -376,10 +381,10 @@
           display: -webkit-flex; display: flex;
           -webkit-align-items: flex-start; align-items: flex-start;
         }
-        .bus-wrap .bus { -webkit-flex: 1; flex: 1; min-width: 0; padding: 10px 14px 12px; margin-top: 10px; }
+        .bus-wrap .bus { -webkit-flex: 1; flex: 1; min-width: 0; padding: 8px 14px 10px; margin-top: 8px; }
         .bus-wrap .bus + .bus { margin-left: 16px; }
         .bus-head { font-size: 18px; margin-bottom: 2px; }
-        .lower .bus-row + .bus-row { margin-top: 5px; padding-top: 5px; }
+        .lower .bus-row + .bus-row { margin-top: 4px; padding-top: 4px; }
         .lower .bus-main { -webkit-flex-wrap: nowrap; flex-wrap: nowrap; }
         .lower .bus-route { margin-right: 8px; -webkit-flex: none; flex: none; }
         .lower .bus-badge { font-size: 20px; min-width: 62px; padding: 2px 7px; }
@@ -396,24 +401,25 @@
         .lower .eta .at { font-size: 11px; margin-top: 1px; }
         .lower .bus-msg { text-align: left; font-size: 16px; padding: 2px 0; }
         .lower .bus-msg .hint { font-size: 13px; }
-        .lower .mtr { padding-top: 8px; margin-top: 8px; }
+        .lower .mtr { padding-top: 7px; margin-top: 7px; }
         .lower .mtr-badge { font-size: 15px; padding: 2px 8px; }
         .lower .mtr-main { -webkit-flex-wrap: nowrap; flex-wrap: nowrap; }
         .lower .mtr-dest { margin-right: 8px; width: 110px; -webkit-flex: none; flex: none; font-size: 16px; line-height: 1.3; white-space: nowrap; }
         .lower .mtr-dest .stop { font-size: 12px; }
         .lower .mtr-etas { min-width: 0; }
-        .foot { margin-top: 8px; padding: 5px 12px; font-size: 12px; }
+        .foot { margin-top: 6px; padding: 4px 12px; font-size: 12px; }
         .foot .refresh { min-height: 30px; padding: 3px 12px; font-size: 13px; }
       }
 
       /* short landscape viewports (Safari bars showing, split screen):
          squeeze a little more so the footer stays on screen */
       @media (min-width: 900px) and (orientation: landscape) and (max-height: 680px) {
-        .app { padding-top: 8px; padding-bottom: 6px; }
-        .lower .weather { padding-top: 8px; padding-bottom: 8px; }
-        .lower .h-bar-wrap { height: 24px; }
-        .lower .h-bar { max-height: 24px; }
-        .bus-wrap .bus { padding-top: 8px; padding-bottom: 10px; margin-top: 8px; }
+        /* keep the status-bar clearance even when squeezed */
+        .app { padding-top: 32px; padding-bottom: 6px; }
+        .lower .weather { padding-top: 6px; padding-bottom: 6px; }
+        .lower .h-bar-wrap { height: 22px; }
+        .lower .h-bar { max-height: 22px; }
+        .bus-wrap .bus { padding-top: 6px; padding-bottom: 8px; margin-top: 6px; }
         .lower .bus-row + .bus-row { margin-top: 3px; padding-top: 3px; }
         .lower .eta .mins { font-size: 22px; }
         .lower .eta.arriving .mins { font-size: 15px; line-height: 1.55; }
@@ -433,7 +439,7 @@
 
       /* portrait phones / iPad portrait: stack */
       @media (orientation: portrait) {
-        .app { padding: 24px 20px 16px; }
+        .app { padding: 36px 20px 16px; }
         .now-temp { font-size: 64px; }
         .eta { min-width: 104px; }
         .eta .mins { font-size: 38px; }
