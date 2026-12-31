@@ -113,10 +113,12 @@
       }
       .hourly {
         display: -webkit-flex; display: flex;
-        -webkit-flex-wrap: wrap; flex-wrap: wrap;
+        -webkit-flex-wrap: nowrap; flex-wrap: nowrap;
       }
+      /* flex:1 1 0, never a percentage basis: 24 x 4.1666% rounds up past
+         100% in old Safari and drops the last hour onto a second row */
       .hour {
-        -webkit-flex: 0 0 4.1666%; flex: 0 0 4.1666%;
+        -webkit-flex: 1 1 0; flex: 1 1 0; min-width: 0;
         text-align: center; padding-top: 2px;
       }
       .hour.sep { border-left: 1px solid rgba(20, 50, 74, 0.16); }
@@ -129,7 +131,7 @@
         font-variant-numeric: tabular-nums;
       }
       .h-bar-wrap {
-        height: 44px; margin: 2px 0 3px;
+        height: 34px; margin: 2px 0 3px;
         display: -webkit-flex; display: flex;
         -webkit-align-items: flex-end; align-items: flex-end;
         -webkit-justify-content: center; justify-content: center;
@@ -330,60 +332,98 @@
       body[data-wallpaper="camo"] .bus-msg .hint { color: #aeb8c2; }
       body[data-wallpaper="camo"] .mtr { border-top-color: rgba(255, 255, 255, 0.2); }
 
-      /* iPad landscape: weather as one strip, the two bus sections side by
-         side, all thirteen routes plus the MTR row on one screen. Each
-         route is a single compact row: badge, destination, three ETAs. */
+      /* iPad landscape (1024x768, less with Safari bars): current weather
+         on the left and the next 24 hours filling the right of the same
+         strip, the two bus sections side by side, all thirteen routes
+         plus the MTR row and the footer on one screen, no scrolling. */
       @media (min-width: 900px) and (orientation: landscape) {
-        .app { padding: 14px 28px 8px; }
-        .lower .weather { padding: 10px 18px; margin-top: 0; }
-        .lower #weatherOk { display: block; }
+        .app { padding: 10px 20px 8px; }
+        .lower .weather { padding: 10px 16px; margin-top: 0; }
+        .lower #weatherOk {
+          display: -webkit-flex; display: flex;
+          -webkit-align-items: center; align-items: center;
+        }
         .lower #weatherOk.hidden { display: none; }
         .lower .now {
+          -webkit-flex: none; flex: none;
           -webkit-flex-wrap: nowrap; flex-wrap: nowrap;
           -webkit-justify-content: flex-start; justify-content: flex-start;
           text-align: left;
         }
-        .lower .now-icon { font-size: 44px; margin-right: 12px; }
-        .lower .now-temp { font-size: 50px; }
-        .lower .now-detail { margin-left: 14px; font-size: 17px; line-height: 1.45; }
-        .lower .now-detail .cond { font-size: 23px; }
-        .lower .hourly-wrap { margin-top: 8px; }
+        .lower .now-icon { font-size: 38px; margin-right: 10px; }
+        .lower .now-temp { font-size: 46px; }
+        .lower .now-detail { margin-left: 12px; font-size: 15px; line-height: 1.45; white-space: nowrap; }
+        .lower .now-detail .cond { font-size: 21px; }
+        .lower .hourly-wrap {
+          -webkit-flex: 1; flex: 1; min-width: 0;
+          margin: 0 0 0 18px; padding: 0 0 0 16px;
+          border-top: none;
+          border-left: 1px solid rgba(20, 50, 74, 0.14);
+        }
+        body[data-wallpaper="camo"] .lower .hourly-wrap {
+          border-left-color: rgba(255, 255, 255, 0.18);
+        }
+        .lower .hourly-head { font-size: 13px; letter-spacing: 1px; margin-bottom: 2px; }
+        .lower .h-ampm { font-size: 9px; height: 11px; }
+        .lower .h-time { font-size: 11px; }
+        .lower .h-temp { font-size: 14px; }
+        .lower .h-bar-wrap { height: 32px; margin: 1px 0 2px; }
+        .lower .h-bar { width: 10px; }
+        .lower .h-rain { font-size: 10px; letter-spacing: -0.5px; }
+        .lower .h-rain .umb { display: none; }
         .lower .status { padding: 10px; font-size: 20px; }
         .bus-wrap {
           display: -webkit-flex; display: flex;
           -webkit-align-items: flex-start; align-items: flex-start;
         }
-        .bus-wrap .bus { -webkit-flex: 1; flex: 1; min-width: 0; padding: 12px 16px 14px; margin-top: 12px; }
-        .bus-wrap .bus + .bus { margin-left: 18px; }
-        .bus-head { font-size: 19px; margin-bottom: 2px; }
-        .lower .bus-row + .bus-row { margin-top: 7px; padding-top: 7px; }
+        .bus-wrap .bus { -webkit-flex: 1; flex: 1; min-width: 0; padding: 10px 14px 12px; margin-top: 10px; }
+        .bus-wrap .bus + .bus { margin-left: 16px; }
+        .bus-head { font-size: 18px; margin-bottom: 2px; }
+        .lower .bus-row + .bus-row { margin-top: 5px; padding-top: 5px; }
         .lower .bus-main { -webkit-flex-wrap: nowrap; flex-wrap: nowrap; }
         .lower .bus-route { margin-right: 8px; -webkit-flex: none; flex: none; }
-        .lower .bus-badge { font-size: 21px; min-width: 64px; padding: 2px 7px; }
-        .lower .bus-dest { margin-left: 8px; width: 100px; font-size: 17px; line-height: 1.3; }
+        .lower .bus-badge { font-size: 20px; min-width: 62px; padding: 2px 7px; }
+        /* 110px + nowrap keeps 往 柴灣（東） / 往 金鐘（東） on one line */
+        .lower .bus-dest { margin-left: 8px; width: 110px; font-size: 16px; line-height: 1.3; white-space: nowrap; }
         .lower .bus-dest .stop { font-size: 12px; }
         .lower .bus-etas { min-width: 0; }
         .lower .eta {
           -webkit-flex: 1; flex: 1; min-width: 0; max-width: 130px; padding: 0 3px;
         }
-        .lower .eta .mins { font-size: 25px; }
+        .lower .eta .mins { font-size: 24px; }
         .lower .eta .mins small { font-size: 13px; }
-        .lower .eta.arriving .mins { font-size: 17px; line-height: 1.55; }
+        .lower .eta.arriving .mins { font-size: 16px; line-height: 1.6; }
         .lower .eta .at { font-size: 11px; margin-top: 1px; }
-        .lower .bus-msg { text-align: left; font-size: 18px; padding: 6px 0; }
-        .lower .bus-msg .hint { font-size: 14px; }
-        .lower .mtr { padding-top: 10px; margin-top: 10px; }
-        .lower .mtr-badge { font-size: 16px; padding: 2px 8px; }
+        .lower .bus-msg { text-align: left; font-size: 16px; padding: 2px 0; }
+        .lower .bus-msg .hint { font-size: 13px; }
+        .lower .mtr { padding-top: 8px; margin-top: 8px; }
+        .lower .mtr-badge { font-size: 15px; padding: 2px 8px; }
         .lower .mtr-main { -webkit-flex-wrap: nowrap; flex-wrap: nowrap; }
-        .lower .mtr-dest { margin-right: 8px; width: 118px; -webkit-flex: none; flex: none; font-size: 17px; line-height: 1.3; }
+        .lower .mtr-dest { margin-right: 8px; width: 110px; -webkit-flex: none; flex: none; font-size: 16px; line-height: 1.3; white-space: nowrap; }
         .lower .mtr-dest .stop { font-size: 12px; }
         .lower .mtr-etas { min-width: 0; }
-        .foot { margin-top: 10px; padding: 6px 12px; font-size: 13px; }
-        .foot .refresh { min-height: 32px; padding: 4px 14px; font-size: 14px; }
+        .foot { margin-top: 8px; padding: 5px 12px; font-size: 12px; }
+        .foot .refresh { min-height: 30px; padding: 3px 12px; font-size: 13px; }
+      }
+
+      /* short landscape viewports (Safari bars showing, split screen):
+         squeeze a little more so the footer stays on screen */
+      @media (min-width: 900px) and (orientation: landscape) and (max-height: 680px) {
+        .app { padding-top: 8px; padding-bottom: 6px; }
+        .lower .weather { padding-top: 8px; padding-bottom: 8px; }
+        .lower .h-bar-wrap { height: 24px; }
+        .lower .h-bar { max-height: 24px; }
+        .bus-wrap .bus { padding-top: 8px; padding-bottom: 10px; margin-top: 8px; }
+        .lower .bus-row + .bus-row { margin-top: 3px; padding-top: 3px; }
+        .lower .eta .mins { font-size: 22px; }
+        .lower .eta.arriving .mins { font-size: 15px; line-height: 1.55; }
+        .lower .mtr { padding-top: 6px; margin-top: 6px; }
+        .foot { margin-top: 6px; }
       }
 
       @media (max-width: 860px) {
-        .hour { -webkit-flex-basis: 8.3333%; flex-basis: 8.3333%; }
+        .hourly { -webkit-flex-wrap: wrap; flex-wrap: wrap; }
+        .hour { -webkit-flex: 1 1 8%; flex: 1 1 8%; }
         .hour.row2 {
           margin-top: 10px; padding-top: 8px;
           border-top: 1px solid rgba(20, 50, 74, 0.14);
@@ -679,7 +719,7 @@
               if (j > 0 && j % 6 === 0) cls += ' sep';
               if (j > 0 && hh === 0) cls += ' midnight';
               if (j >= 12) cls += ' row2';
-              var barH = Math.round(8 + (temps[j] - lo) / span * 36);
+              var barH = Math.round(6 + (temps[j] - lo) / span * 24);
               var hue = Math.round(210 -
                 Math.max(0, Math.min(20, temps[j] - 10)) * 9.5);
               var rain = rains[j];
