@@ -99,22 +99,47 @@
       .now-detail { margin-left: 26px; text-align: left; font-size: 22px; line-height: 1.55; color: #23455e; }
       .now-detail .cond { font-size: 30px; font-weight: 500; color: #14324a; }
       .now-detail b { color: #c2410c; font-weight: 500; }
-      .forecast {
+      /* next 24 hours: one column per hour across the full width under
+         the current conditions; the bar is tinted cold-to-warm */
+      .hourly-wrap {
+        margin-top: 12px; padding-top: 8px;
+        border-top: 1px solid rgba(20, 50, 74, 0.14);
+      }
+      .hourly-head {
         display: -webkit-flex; display: flex;
-        margin-top: 14px;
+        -webkit-justify-content: space-between; justify-content: space-between;
+        font-size: 15px; color: #3d5a70; letter-spacing: 2px;
+        margin-bottom: 4px; padding: 0 2px;
       }
-      .day {
-        -webkit-flex: 1; flex: 1;
-        background: rgba(255, 255, 255, 0.62); border: 1px solid rgba(20, 50, 74, 0.18); border-radius: 14px;
-        padding: 10px 6px 9px; text-align: center; margin: 0 6px;
+      .hourly {
+        display: -webkit-flex; display: flex;
+        -webkit-flex-wrap: wrap; flex-wrap: wrap;
       }
-      .day:first-child { margin-left: 0; }
-      .day:last-child { margin-right: 0; }
-      .day .d-name { font-size: 20px; color: #3d5a70; letter-spacing: 2px; }
-      .day .d-icon { font-size: 40px; line-height: 1.3; color: #c2410c; }
-      .day .d-temp { font-size: 26px; font-weight: 400; }
-      .day .d-temp .lo { color: #37576e; }
-      .day .d-rain { font-size: 17px; color: #0369a1; margin-top: 3px; }
+      .hour {
+        -webkit-flex: 0 0 4.1666%; flex: 0 0 4.1666%;
+        text-align: center; padding-top: 2px;
+      }
+      .hour.sep { border-left: 1px solid rgba(20, 50, 74, 0.16); }
+      .hour.midnight { border-left: 1px dashed rgba(194, 65, 12, 0.55); }
+      .h-ampm { font-size: 10px; line-height: 1.2; height: 12px; color: #9a6a35; }
+      .h-time { font-size: 13px; color: #3d5a70; line-height: 1.25; white-space: nowrap; }
+      .hour.now-col .h-time { color: #c2410c; font-weight: 600; }
+      .h-temp {
+        font-size: 17px; font-weight: 500; line-height: 1.25;
+        font-variant-numeric: tabular-nums;
+      }
+      .h-bar-wrap {
+        height: 44px; margin: 2px 0 3px;
+        display: -webkit-flex; display: flex;
+        -webkit-align-items: flex-end; align-items: flex-end;
+        -webkit-justify-content: center; justify-content: center;
+      }
+      .h-bar { width: 14px; border-radius: 4px 4px 2px 2px; }
+      .h-rain {
+        font-size: 11px; color: #0369a1; line-height: 1.3;
+        white-space: nowrap; font-variant-numeric: tabular-nums;
+      }
+      .h-rain.dry { color: rgba(61, 90, 112, 0.55); }
       .status {
         text-align: center; font-size: 23px; line-height: 1.6; color: #23455e;
         padding: 26px 10px 8px;
@@ -269,19 +294,20 @@
         border-color: rgba(255, 255, 255, 0.18);
         color: #c9d1d9;
       }
-      body[data-wallpaper="camo"] .now-icon,
-      body[data-wallpaper="camo"] .day .d-icon { color: #fbbf24; }
+      body[data-wallpaper="camo"] .now-icon { color: #fbbf24; }
       body[data-wallpaper="camo"] .now-temp .deg { color: #c9d1d9; }
       body[data-wallpaper="camo"] .now-detail { color: #dde3e9; }
       body[data-wallpaper="camo"] .now-detail .cond { color: #ffffff; }
       body[data-wallpaper="camo"] .now-detail b { color: #fbbf24; }
-      body[data-wallpaper="camo"] .day {
-        background: rgba(255, 255, 255, 0.09);
-        border-color: rgba(255, 255, 255, 0.18);
-      }
-      body[data-wallpaper="camo"] .day .d-name { color: #c9d1d9; }
-      body[data-wallpaper="camo"] .day .d-temp .lo { color: #aeb8c2; }
-      body[data-wallpaper="camo"] .day .d-rain { color: #7dd3fc; }
+      body[data-wallpaper="camo"] .hourly-wrap { border-top-color: rgba(255, 255, 255, 0.18); }
+      body[data-wallpaper="camo"] .hourly-head { color: #c9d1d9; }
+      body[data-wallpaper="camo"] .hour.sep { border-left-color: rgba(255, 255, 255, 0.18); }
+      body[data-wallpaper="camo"] .hour.midnight { border-left-color: rgba(251, 191, 36, 0.6); }
+      body[data-wallpaper="camo"] .h-ampm { color: #fbbf24; }
+      body[data-wallpaper="camo"] .h-time { color: #c9d1d9; }
+      body[data-wallpaper="camo"] .hour.now-col .h-time { color: #fbbf24; }
+      body[data-wallpaper="camo"] .h-rain { color: #7dd3fc; }
+      body[data-wallpaper="camo"] .h-rain.dry { color: rgba(201, 209, 217, 0.5); }
       body[data-wallpaper="camo"] .status { color: #dde3e9; }
       body[data-wallpaper="camo"] .status .hint { color: #aeb8c2; }
       body[data-wallpaper="camo"] .updated { color: #c9d1d9; }
@@ -310,23 +336,18 @@
       @media (min-width: 900px) and (orientation: landscape) {
         .app { padding: 14px 28px 8px; }
         .lower .weather { padding: 10px 18px; margin-top: 0; }
-        .lower #weatherOk {
-          display: -webkit-flex; display: flex;
-          -webkit-align-items: center; align-items: center;
-          -webkit-justify-content: space-between; justify-content: space-between;
-        }
+        .lower #weatherOk { display: block; }
         .lower #weatherOk.hidden { display: none; }
-        .lower .now { -webkit-flex-wrap: nowrap; flex-wrap: nowrap; }
+        .lower .now {
+          -webkit-flex-wrap: nowrap; flex-wrap: nowrap;
+          -webkit-justify-content: flex-start; justify-content: flex-start;
+          text-align: left;
+        }
         .lower .now-icon { font-size: 44px; margin-right: 12px; }
         .lower .now-temp { font-size: 50px; }
         .lower .now-detail { margin-left: 14px; font-size: 17px; line-height: 1.45; }
         .lower .now-detail .cond { font-size: 23px; }
-        .lower .forecast { margin-top: 0; margin-left: 24px; }
-        .lower .day { padding: 6px 12px; margin: 0 4px; }
-        .lower .day .d-name { font-size: 15px; letter-spacing: 1px; }
-        .lower .day .d-icon { font-size: 26px; line-height: 1.15; }
-        .lower .day .d-temp { font-size: 19px; }
-        .lower .day .d-rain { font-size: 14px; margin-top: 1px; }
+        .lower .hourly-wrap { margin-top: 8px; }
         .lower .status { padding: 10px; font-size: 20px; }
         .bus-wrap {
           display: -webkit-flex; display: flex;
@@ -361,6 +382,15 @@
         .foot .refresh { min-height: 32px; padding: 4px 14px; font-size: 14px; }
       }
 
+      @media (max-width: 860px) {
+        .hour { -webkit-flex-basis: 8.3333%; flex-basis: 8.3333%; }
+        .hour.row2 {
+          margin-top: 10px; padding-top: 8px;
+          border-top: 1px solid rgba(20, 50, 74, 0.14);
+        }
+        body[data-wallpaper="camo"] .hour.row2 { border-top-color: rgba(255, 255, 255, 0.18); }
+      }
+
       /* portrait phones / iPad portrait: stack */
       @media (orientation: portrait) {
         .app { padding: 24px 20px 16px; }
@@ -371,13 +401,15 @@
         .now-icon { font-size: 58px; margin-right: 14px; }
         .now-detail { font-size: 19px; margin-left: 16px; }
         .now-detail .cond { font-size: 25px; }
-        .day .d-temp { font-size: 22px; }
       }
       @media (max-width: 560px) {
         .now-detail { margin-left: 0; width: 100%; text-align: center; margin-top: 8px; }
-        .day .d-name { font-size: 16px; }
-        .day .d-icon { font-size: 32px; }
-        .day .d-rain { font-size: 14px; }
+        .h-time { font-size: 12px; }
+        .h-temp { font-size: 15px; }
+        .h-bar-wrap { height: 36px; }
+        .h-bar { width: 11px; }
+        .h-rain { font-size: 10px; }
+        .h-rain .umb { display: none; }
         /* keep each route on one row so all five stay glanceable */
         .bus-row + .bus-row { margin-top: 9px; padding-top: 9px; }
         .bus-main { -webkit-flex-wrap: nowrap; flex-wrap: nowrap; }
@@ -466,7 +498,10 @@
               <div>降雨機會 <b id="todayRain">--%</b></div>
             </div>
           </div>
-          <div class="forecast" id="forecast"></div>
+          <div class="hourly-wrap">
+            <div class="hourly-head"><span>嚟緊 24 小時</span><span id="hourlyRange"></span></div>
+            <div class="hourly" id="hourly"></div>
+          </div>
         </div>
         <div id="weatherMsg" class="status">
           <div id="weatherMsgMain">正在載入天氣…</div>
@@ -574,7 +609,8 @@
         var URL = 'https://api.open-meteo.com/v1/forecast?latitude=22.424&longitude=114.231' +
           '&current=temperature_2m,apparent_temperature,weather_code' +
           '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max' +
-          '&timezone=Asia%2FHong_Kong&forecast_days=4';
+          '&hourly=temperature_2m,precipitation_probability' +
+          '&timezone=Asia%2FHong_Kong&forecast_days=2';
 
         var retryTimer = null;
         var loading = false;
@@ -593,7 +629,7 @@
 
         function render(data) {
           var cur = data.current, daily = data.daily;
-          if (!cur || !daily || !daily.time || daily.time.length < 4) { showError(); return; }
+          if (!cur || !daily || !daily.time || daily.time.length < 1) { showError(); return; }
           var info = describe(cur.weather_code);
           document.getElementById('nowIcon').innerHTML = info[1];
           document.getElementById('nowTemp').innerHTML = Math.round(cur.temperature_2m);
@@ -607,22 +643,63 @@
           document.getElementById('wWeather').innerHTML =
             info[1] + ' ' + Math.round(cur.temperature_2m) + '°C ' + info[0];
 
-          var names = ['聽日', '後日', '大後日'];
-          var html = '';
-          for (var i = 1; i <= 3; i++) {
-            var parts = daily.time[i].split('-');
-            var dt = new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10));
-            var di = describe(daily.weather_code[i]);
-            var rain = daily.precipitation_probability_max[i];
-            html += '<div class="day">' +
-              '<div class="d-name">' + names[i - 1] + '（' + WEEK[dt.getDay()] + '）</div>' +
-              '<div class="d-icon">' + di[1] + '</div>' +
-              '<div class="d-temp">' + Math.round(daily.temperature_2m_max[i]) + '° ' +
-              '<span class="lo">' + Math.round(daily.temperature_2m_min[i]) + '°</span></div>' +
-              '<div class="d-rain">☂ ' + ((rain === null || rain === undefined) ? '—' : Math.round(rain) + '%') + '</div>' +
-              '</div>';
+          /* next 24 hours from the current hour, one column each:
+             12-hour time, temperature, a cold-to-warm tinted bar and
+             the rain chance in small type */
+          var hourly = data.hourly;
+          var hHtml = '';
+          var rangeText = '';
+          if (hourly && hourly.time && hourly.temperature_2m) {
+            var curHour = String(cur.time || '').slice(0, 13) + ':00';
+            var start = 0;
+            for (var s = 0; s < hourly.time.length; s++) {
+              if (hourly.time[s] <= curHour) start = s;
+            }
+            var hours = [], temps = [], rains = [];
+            for (var i = 0; i < 24 && start + i < hourly.time.length; i++) {
+              hours.push(parseInt(hourly.time[start + i].slice(11, 13), 10));
+              temps.push(i === 0 ? cur.temperature_2m : hourly.temperature_2m[start + i]);
+              rains.push(hourly.precipitation_probability ?
+                hourly.precipitation_probability[start + i] : null);
+            }
+            var lo = Math.min.apply(null, temps);
+            var hi = Math.max.apply(null, temps);
+            rangeText = '最低 ' + Math.round(lo) + '°　最高 ' + Math.round(hi) + '°';
+            var span = hi - lo;
+            if (span < 4) { lo -= (4 - span) / 2; span = 4; }
+            for (var j = 0; j < temps.length; j++) {
+              var hh = hours[j];
+              var h12 = hh % 12;
+              if (h12 === 0) h12 = 12;
+              /* am/pm only where it anchors or flips: first timed
+                 column, noon and midnight */
+              var showAmpm = (j === 1 || hh === 0 || hh === 12);
+              var cls = 'hour';
+              if (j === 0) cls += ' now-col';
+              if (j > 0 && j % 6 === 0) cls += ' sep';
+              if (j > 0 && hh === 0) cls += ' midnight';
+              if (j >= 12) cls += ' row2';
+              var barH = Math.round(8 + (temps[j] - lo) / span * 36);
+              var hue = Math.round(210 -
+                Math.max(0, Math.min(20, temps[j] - 10)) * 9.5);
+              var rain = rains[j];
+              var rainHtml = (rain === null || rain === undefined) ? '—' :
+                '<span class="umb">☂</span>' + Math.round(rain) + '%';
+              var rainCls = 'h-rain' +
+                ((rain === null || rain === undefined || rain < 10) ? ' dry' : '');
+              hHtml += '<div class="' + cls + '">' +
+                '<div class="h-ampm">' +
+                (showAmpm ? (hh < 12 ? '上午' : '下午') : '&nbsp;') + '</div>' +
+                '<div class="h-time">' + (j === 0 ? '而家' : h12 + '時') + '</div>' +
+                '<div class="h-temp">' + Math.round(temps[j]) + '°</div>' +
+                '<div class="h-bar-wrap"><div class="h-bar" style="height:' +
+                barH + 'px;background:hsl(' + hue + ',72%,52%)"></div></div>' +
+                '<div class="' + rainCls + '">' + rainHtml + '</div>' +
+                '</div>';
+            }
           }
-          document.getElementById('forecast').innerHTML = html;
+          document.getElementById('hourly').innerHTML = hHtml;
+          document.getElementById('hourlyRange').innerHTML = rangeText;
           document.getElementById('weatherMsg').className = 'status hidden';
           document.getElementById('weatherOk').className = '';
           var d = hkNow();
